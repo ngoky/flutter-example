@@ -55,7 +55,19 @@ class ImageUploadService {
       if (response.statusCode == 200) {
         // Parse the response to get the image URL
         final responseData = json.decode(responseBody);
-        final imageUrl = responseData['data']?['url'] ?? responseData['url'];
+        print('🔍 Upload response: $responseData');
+        
+        // The API returns files array under data
+        final files = responseData['data']?['files'];
+        if (files == null || files.isEmpty) {
+          throw Exception('No files returned from upload API');
+        }
+        
+        final imageUrl = files[0]['url'];
+        if (imageUrl == null) {
+          throw Exception('No URL returned from upload API');
+        }
+        
         print('✅ Image uploaded successfully: $imageUrl');
         return imageUrl;
       } else {
@@ -132,7 +144,19 @@ class ImageUploadService {
       if (response.statusCode == 200) {
         // Parse the response to get the image URL
         final responseData = json.decode(responseBody);
-        final imageUrl = responseData['data']?['url'] ?? responseData['url'];
+        print('🔍 Upload response: $responseData');
+        
+        // The API returns files array under data
+        final files = responseData['data']?['files'];
+        if (files == null || files.isEmpty) {
+          throw Exception('No files returned from upload API');
+        }
+        
+        final imageUrl = files[0]['url'];
+        if (imageUrl == null) {
+          throw Exception('No URL returned from upload API');
+        }
+        
         print('✅ Image uploaded successfully: $imageUrl');
         return imageUrl;
       } else {

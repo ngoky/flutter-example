@@ -51,6 +51,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
   @override
   void initState() {
     super.initState();
+    print('🔍 === EDIT PRODUCT SCREEN INIT ===');
+    print('   - Product ID: ${widget.productId}');
     _loadProduct();
     _loadCategories();
   }
@@ -75,6 +77,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
     try {
       final product = await _productService.getProduct(widget.productId);
       if (product != null) {
+        print('🔍 === LOAD PRODUCT DEBUG ===');
+        print('   - product.imageUrl: ${product.imageUrl}');
+        print('   - product.images: ${product.images}');
         setState(() {
           _product = product;
           _nameController.text = product.name;
@@ -82,10 +87,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
           _priceController.text = product.price.toString();
           _stockController.text = product.stock.toString();
           _categoryController.text = product.category;
-          _imageUrlController.text = product.imageUrl;
+          _imageUrlController.text = product.imageUrl ?? '';
           _currentImageUrls = List<String>.from(product.images);
           _isLoading = false;
         });
+        print('   - _imageUrlController.text after load: "${_imageUrlController.text}"');
       } else {
         setState(() {
           _error = 'Product not found';
@@ -113,6 +119,11 @@ class _EditProductScreenState extends State<EditProductScreen> {
 
   Future<void> _selectIconImage() async {
     try {
+      print('🔍 === SELECT ICON IMAGE DEBUG ===');
+      print('   - Current _imageUrlController.text: "${_imageUrlController.text}"');
+      print('   - Current _selectedIconImageBytes: ${_selectedIconImageBytes != null}');
+      print('   - Current _selectedIconImage: ${_selectedIconImage != null}');
+      
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         maxWidth: 1024,
@@ -121,16 +132,27 @@ class _EditProductScreenState extends State<EditProductScreen> {
       );
       
       if (image != null) {
+        print('   - Selected image: ${image.name}');
         final bytes = await image.readAsBytes();
+        print('   - Image bytes length: ${bytes.length}');
+        
         setState(() {
           if (kIsWeb) {
             _selectedIconImageBytes = bytes;
+            print('   - Set _selectedIconImageBytes: ${_selectedIconImageBytes != null}');
           } else {
             _selectedIconImage = File(image.path);
+            print('   - Set _selectedIconImage: ${_selectedIconImage != null}');
           }
+          // Clear the imageUrl field to indicate a new image has been selected
+          _imageUrlController.text = '';
+          print('   - Cleared _imageUrlController.text: "${_imageUrlController.text}"');
         });
+      } else {
+        print('   - No image selected');
       }
     } catch (e) {
+      print('   - Error selecting image: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error selecting image: $e'),
@@ -190,8 +212,16 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   Widget _getIconImageWidget() {
+    print('🔍 === GET ICON IMAGE WIDGET DEBUG ===');
+    print('   - kIsWeb: $kIsWeb');
+    print('   - _selectedIconImageBytes: ${_selectedIconImageBytes != null}');
+    print('   - _selectedIconImage: ${_selectedIconImage != null}');
+    print('   - _imageUrlController.text: "${_imageUrlController.text}"');
+    print('   - _product?.imageUrl: ${_product?.imageUrl}');
+    
     if (kIsWeb) {
       if (_selectedIconImageBytes != null) {
+        print('   - Using selected image bytes (web)');
         return Image.memory(
           _selectedIconImageBytes!,
           fit: BoxFit.cover,
@@ -199,6 +229,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
       }
     } else {
       if (_selectedIconImage != null) {
+        print('   - Using selected image file (mobile)');
         return Image.file(
           _selectedIconImage!,
           fit: BoxFit.cover,
@@ -207,10 +238,12 @@ class _EditProductScreenState extends State<EditProductScreen> {
     }
     
     // Fallback to network image
+    final imageUrl = _imageUrlController.text.isNotEmpty 
+        ? _imageUrlController.text 
+        : _product?.imageUrl ?? '';
+    print('   - Using network image: $imageUrl');
     return Image.network(
-      _imageUrlController.text.isNotEmpty 
-          ? _imageUrlController.text 
-          : _product?.imageUrl ?? '',
+      imageUrl,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
         return Container(
@@ -235,22 +268,42 @@ class _EditProductScreenState extends State<EditProductScreen> {
     });
 
     try {
-      String? iconImageUrl = _imageUrlController.text.trim();
+      print('🔍 === SAVE PRODUCT DEBUG ===');
+      print('   - kIsWeb: $kIsWeb');
+      print('   - _selectedIconImageBytes: ${_selectedIconImageBytes != null}');
+      print('   - _selectedIconImage: ${_selectedIconImage != null}');
+      print('   - _imageUrlController.text: "${_imageUrlController.text}"');
+      
+      String? iconImageUrl;
       List<String> imageUrls = List.from(_currentImageUrls);
 
-      // Upload icon image if selected
-      if (kIsWeb) {
-        if (_selectedIconImageBytes != null) {
+      // Check if a new icon image was selected
+      bool hasNewIconImage = kIsWeb ? _selectedIconImageBytes != null : _selectedIconImage != null;
+      print('   - hasNewIconImage: $hasNewIconImage');
+      
+      if (hasNewIconImage) {
+        print('   - Uploading new icon image...');
+        // Upload new icon image
+        if (kIsWeb) {
           iconImageUrl = await _imageUploadService.uploadProductIconFromBytes(_selectedIconImageBytes!);
+        } else {
+          iconImageUrl = await _imageUploadService.uploadProductIcon(_selectedIconImage!);
         }
+        print('   - Uploaded iconImageUrl: $iconImageUrl');
+      } else {
+        print('   - Using existing imageUrl from form...');
+        // Use existing imageUrl from the form (preserve existing)
+        iconImageUrl = _imageUrlController.text.trim().isEmpty ? null : _imageUrlController.text.trim();
+        print('   - Using iconImageUrl: $iconImageUrl');
+      }
+
+      // Upload additional images if selected
+      if (kIsWeb) {
         if (_selectedImageBytes.isNotEmpty) {
           final uploadedUrls = await _imageUploadService.uploadProductImagesFromBytes(_selectedImageBytes);
           imageUrls.addAll(uploadedUrls);
         }
       } else {
-        if (_selectedIconImage != null) {
-          iconImageUrl = await _imageUploadService.uploadProductIcon(_selectedIconImage!);
-        }
         if (_selectedImages.isNotEmpty) {
           final uploadedUrls = await _imageUploadService.uploadProductImages(_selectedImages);
           imageUrls.addAll(uploadedUrls);
@@ -266,6 +319,12 @@ class _EditProductScreenState extends State<EditProductScreen> {
         'imageUrl': iconImageUrl,
         'images': imageUrls,
       };
+
+      print('🔍 === EDIT PRODUCT DEBUG ===');
+      print('   - iconImageUrl: $iconImageUrl');
+      print('   - _imageUrlController.text: "${_imageUrlController.text}"');
+      print('   - imageUrls: $imageUrls');
+      print('   - productData: $productData');
 
       final updatedProduct = await _productService.updateProduct(
         widget.productId,
@@ -398,7 +457,10 @@ class _EditProductScreenState extends State<EditProductScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               ElevatedButton.icon(
-                onPressed: _selectIconImage,
+                onPressed: () {
+                  print('🔍 === BUTTON PRESSED: Select Icon ===');
+                  _selectIconImage();
+                },
                 icon: const Icon(Icons.photo_library),
                 label: const Text('Select Icon'),
               ),
@@ -412,6 +474,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
                       } else {
                         _selectedIconImage = null;
                       }
+                      // Restore the original imageUrl when clearing
+                      _imageUrlController.text = _product?.imageUrl ?? '';
                     });
                   },
                   icon: const Icon(Icons.clear, color: Colors.red),

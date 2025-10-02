@@ -1,5 +1,6 @@
 import 'package:defender/services/product.dart';
 import 'package:defender/storages/models/product.dart';
+import 'package:defender/utils/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -115,16 +116,25 @@ class _AdminProductsState extends State<AdminProducts> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Products Management'),
+        title: Text(
+          'Products Management',
+          style: TextStyle(fontSize: ResponsiveHelper.getTitleFontSize(context)),
+        ),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(
+            Icons.arrow_back,
+            size: ResponsiveHelper.getIconSize(context),
+          ),
           onPressed: () => context.go('/admin'),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: Icon(
+              Icons.add,
+              size: ResponsiveHelper.getIconSize(context),
+            ),
             onPressed: () => _showAddProductDialog(),
             tooltip: 'Add Product',
           ),
@@ -134,7 +144,7 @@ class _AdminProductsState extends State<AdminProducts> {
         children: [
           // Search and filter bar
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: ResponsiveHelper.getScreenPadding(context),
             color: Colors.grey.shade50,
             child: Column(
               children: [
@@ -157,20 +167,30 @@ class _AdminProductsState extends State<AdminProducts> {
                   },
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Text('Category:', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: _categories.map((category) {
+                // Category Filter - Mobile-friendly layout
+                if (ResponsiveHelper.isMobile(context))
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Category:', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 40,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _categories.length,
+                          itemBuilder: (context, index) {
+                            final category = _categories[index];
                             final isSelected = _selectedCategory == category;
                             return Padding(
-                              padding: const EdgeInsets.only(right: 8),
+                              padding: EdgeInsets.only(right: ResponsiveHelper.getSpacing(context) / 2),
                               child: FilterChip(
-                                label: Text(category),
+                                label: Text(
+                                  category,
+                                  style: TextStyle(
+                                    fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+                                  ),
+                                ),
                                 selected: isSelected,
                                 onSelected: (selected) {
                                   setState(() {
@@ -181,12 +201,47 @@ class _AdminProductsState extends State<AdminProducts> {
                                 checkmarkColor: Colors.green,
                               ),
                             );
-                          }).toList(),
+                          },
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      const Text('Category:', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: _categories.map((category) {
+                              final isSelected = _selectedCategory == category;
+                              return Padding(
+                                padding: EdgeInsets.only(right: ResponsiveHelper.getSpacing(context) / 2),
+                                child: FilterChip(
+                                  label: Text(
+                                    category,
+                                    style: TextStyle(
+                                      fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+                                    ),
+                                  ),
+                                  selected: isSelected,
+                                  onSelected: (selected) {
+                                    setState(() {
+                                      _selectedCategory = category;
+                                    });
+                                  },
+                                  selectedColor: Colors.green.withOpacity(0.2),
+                                  checkmarkColor: Colors.green,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -239,18 +294,267 @@ class _AdminProductsState extends State<AdminProducts> {
       );
     }
 
-    return ListView.builder(
-      controller: _scrollController,
-      itemCount: _products.length + (_hasNextPage ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index >= _products.length) {
-          // Load more indicator
-          return _buildLoadMoreIndicator();
-        }
-        
-        final product = _products[index];
-        return _buildProductCard(product);
-      },
+    return Column(
+      children: [
+        // Table header
+        _buildTableHeader(),
+        // Products list
+        Expanded(
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: ResponsiveHelper.getScreenPadding(context),
+            itemCount: _products.length + (_hasNextPage ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index >= _products.length) {
+                return _buildLoadMoreIndicator();
+              }
+              return _buildProductRow(_products[index]);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTableHeader() {
+    return Container(
+      padding: ResponsiveHelper.getScreenPadding(context),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        border: Border(
+          bottom: BorderSide(color: Colors.grey.shade300),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Image column
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            child: Text(
+              'Image',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Product details column
+          Expanded(
+            flex: 3,
+            child: Text(
+              'Product Details',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+            ),
+          ),
+          // Price column
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 80 : 100,
+            child: Text(
+              'Price',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          // Stock column
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            child: Text(
+              'Stock',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          // Status column
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            child: Text(
+              'Status',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          // Actions column
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 100 : 120,
+            child: Text(
+              'Actions',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProductRow(Product product) {
+    final isActive = product.isInStock;
+    final stock = product.stock;
+    final isLowStock = stock < 10;
+    
+    return Container(
+      padding: ResponsiveHelper.getScreenPadding(context),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Colors.grey.shade200),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Product image
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            height: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                product.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: Colors.grey.shade300,
+                    child: const Icon(Icons.image),
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Product details
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  product.category,
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: ResponsiveHelper.getSubtitleFontSize(context) - 2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'ID: ${product.apiId}',
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: ResponsiveHelper.getSubtitleFontSize(context) - 4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Price
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 80 : 100,
+            child: Text(
+              product.formattedPrice,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+                fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          // Stock
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            child: Column(
+              children: [
+                Text(
+                  stock.toString(),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isLowStock ? Colors.red : Colors.grey.shade700,
+                    fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                if (isLowStock)
+                  Text(
+                    'Low',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontSize: ResponsiveHelper.getSubtitleFontSize(context) - 4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+              ],
+            ),
+          ),
+          // Status
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 60 : 80,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: isActive ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isActive ? Colors.green.withOpacity(0.3) : Colors.red.withOpacity(0.3),
+                ),
+              ),
+              child: Text(
+                isActive ? 'Active' : 'Inactive',
+                style: TextStyle(
+                  color: isActive ? Colors.green : Colors.red,
+                  fontSize: ResponsiveHelper.getSubtitleFontSize(context) - 4,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+          // Actions
+          SizedBox(
+            width: ResponsiveHelper.isMobile(context) ? 100 : 120,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  onPressed: () => _showEditProductDialog(product),
+                  icon: const Icon(Icons.edit, size: 20),
+                  tooltip: 'Edit',
+                  color: Colors.blue,
+                ),
+                IconButton(
+                  onPressed: () => _showDeleteProductDialog(product),
+                  icon: const Icon(Icons.delete, size: 20),
+                  tooltip: 'Delete',
+                  color: Colors.red,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -268,189 +572,10 @@ class _AdminProductsState extends State<AdminProducts> {
     );
   }
 
-  Widget _buildProductCard(Product product) {
-    final isActive = product.isInStock; // Use isInStock as active status
-    final stock = product.stock;
-    final isLowStock = stock < 10;
-    
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            // Product image
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                product.imageUrl,
-                width: 60,
-                height: 60,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 60,
-                    height: 60,
-                    color: Colors.grey.shade300,
-                    child: const Icon(Icons.image),
-                  );
-                },
-              ),
-            ),
-            
-            const SizedBox(width: 12),
-            
-            // Product details
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              product.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isActive ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isActive ? Colors.green.withOpacity(0.3) : Colors.red.withOpacity(0.3),
-                              ),
-                            ),
-                            child: Text(
-                              isActive ? 'ACTIVE' : 'INACTIVE',
-                              style: TextStyle(
-                                color: isActive ? Colors.green : Colors.red,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        product.category,
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            product.formattedPrice,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.inventory,
-                                size: 16,
-                                color: isLowStock ? Colors.red : Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${product.stock} in stock',
-                                style: TextStyle(
-                                  color: isLowStock ? Colors.red : Colors.grey.shade600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-              ),
-            ),
-            
-            // Actions
-            PopupMenuButton<String>(
-              onSelected: (value) => _handleProductAction(value, product),
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'edit',
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit, size: 20),
-                      SizedBox(width: 8),
-                      Text('Edit'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: isActive ? 'deactivate' : 'activate',
-                  child: Row(
-                    children: [
-                      Icon(
-                        isActive ? Icons.block : Icons.check_circle,
-                        size: 20,
-                        color: isActive ? Colors.red : Colors.green,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(isActive ? 'Deactivate' : 'Activate'),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'duplicate',
-                  child: Row(
-                    children: [
-                      Icon(Icons.copy, size: 20),
-                      SizedBox(width: 8),
-                      Text('Duplicate'),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      Icon(Icons.delete, size: 20, color: Colors.red),
-                      SizedBox(width: 8),
-                      Text('Delete', style: TextStyle(color: Colors.red)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  void _handleProductAction(String action, Product product) {
-    switch (action) {
-      case 'edit':
-        _showEditProductDialog(product);
-        break;
-      case 'activate':
-      case 'deactivate':
-        _toggleProductStatus(product);
-        break;
-      case 'duplicate':
-        _duplicateProduct(product);
-        break;
-      case 'delete':
-        _showDeleteConfirmation(product);
-        break;
-    }
-  }
+
+
+
 
   void _showAddProductDialog() {
     showDialog(
@@ -475,27 +600,10 @@ class _AdminProductsState extends State<AdminProducts> {
     context.go('/admin/products/${product.apiId}');
   }
 
-  void _toggleProductStatus(Product product) {
-    // Note: This would need to be implemented with API calls to actually update the product
-    // For now, just show a message
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Product status toggle functionality coming soon!'),
-        backgroundColor: Colors.blue,
-      ),
-    );
+  void _showDeleteProductDialog(Product product) {
+    _showDeleteConfirmation(product);
   }
 
-  void _duplicateProduct(Product product) {
-    // Note: This would need to be implemented with API calls to actually duplicate the product
-    // For now, just show a message
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Product duplication functionality coming soon!'),
-        backgroundColor: Colors.blue,
-      ),
-    );
-  }
 
   void _showDeleteConfirmation(Product product) {
     showDialog(

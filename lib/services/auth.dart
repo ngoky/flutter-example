@@ -35,10 +35,10 @@ class AuthService {
         fromJson: (data) => data,
       );
 
-      print('📡 API Response: ${response?.status}');
+      print('📡 API Response: ${response?.code}');
       print('📡 Response data: ${response?.data}');
 
-      if (response?.status == 200 && response?.data != null) {
+      if (response?.code == 200 && response?.data != null) {
         return await _parseAndSaveUser(response!.data, email);
       } else {
         print('❌ Login failed: ${response?.message ?? 'Unknown error'}');
@@ -66,10 +66,10 @@ class AuthService {
         fromJson: (data) => data,
       );
 
-      print('📡 Registration Response: ${response?.status}');
+      print('📡 Registration Response: ${response?.code}');
       print('📡 Response data: ${response?.data}');
 
-      if (response?.status == 200 && response?.data != null) {
+      if (response?.code == 200 && response?.data != null) {
         return await _parseAndSaveUser(response!.data, email);
       } else {
         print('❌ Registration failed: ${response?.message ?? 'Unknown error'}');

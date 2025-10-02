@@ -3,6 +3,7 @@ import 'package:defender/storages/models/user.dart';
 import 'package:defender/widgets/login_popup.dart';
 import 'package:defender/utils/admin_route_guard.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class AccountIcon extends StatefulWidget {
   const AccountIcon({super.key});
@@ -169,21 +170,25 @@ class _AccountIconState extends State<AccountIcon> {
                   AdminRouteGuard.navigateToAdmin(context, '/admin');
                 },
               ),
+              // View Cart option for admin
+              ListTile(
+                leading: const Icon(Icons.shopping_cart, color: Colors.blue),
+                title: const Text('View Cart'),
+                subtitle: const Text('View your shopping cart'),
+                onTap: () {
+                  Navigator.pop(context);
+                  context.go('/cart');
+                },
+              ),
             ] else if (_currentUser?.isNormalUser == true) ...[
               // Normal user options
               ListTile(
-                leading: const Icon(Icons.card_giftcard, color: Colors.blue),
-                title: const Text('View Card'),
-                subtitle: const Text('View your profile card'),
+                leading: const Icon(Icons.shopping_cart, color: Colors.blue),
+                title: const Text('View Cart'),
+                subtitle: const Text('View your shopping cart'),
                 onTap: () {
                   Navigator.pop(context);
-                  // TODO: Navigate to user card/profile
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('User card coming soon!'),
-                      backgroundColor: Colors.blue,
-                    ),
-                  );
+                  context.go('/cart');
                 },
               ),
             ],

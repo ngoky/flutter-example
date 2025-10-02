@@ -33,32 +33,31 @@ class ProductService {
         queryParams['search'] = search;
       }
 
-      final response = await _apiService.request<Map<String, dynamic>>(
+      final response = await _apiService.requestList<Map<String, dynamic>>(
         '/products',
         method: 'get',
         queryParams: queryParams,
         fromJson: (data) => data,
       );
 
-      if (response?.status == 200 && response?.data != null) {
-        final data = response!.data!;
-        final products = (data['products'] as List)
+      if (response?.code == 200 && response?.data != null) {
+        final products = response!.data!
             .map((json) => Product.fromJson(json))
             .toList();
         
         // Handle pagination from the API response
-        final pagination = data['pagination'] as Map<String, dynamic>?;
+        final pageInfo = response.pageInfo;
         
         return {
           'products': products,
-          'currentPage': pagination?['currentPage'] ?? page,
-          'totalPages': pagination?['totalPages'] ?? 1,
-          'totalProducts': pagination?['totalProducts'] ?? products.length,
-          'hasNextPage': pagination?['hasNext'] ?? false,
+          'currentPage': pageInfo?['currentPage'] ?? page,
+          'totalPages': pageInfo?['totalPages'] ?? 1,
+          'totalProducts': response.total ?? products.length,
+          'hasNextPage': pageInfo?['hasNext'] ?? false,
         };
            } else {
              // Don't fallback to demo data, throw error instead
-             throw Exception('API returned status ${response?.status}');
+             throw Exception('API returned status ${response?.code}');
            }
          } catch (e) {
            print('❌ Error fetching products: $e');
@@ -69,19 +68,19 @@ class ProductService {
 
   Future<List<Product>> getFeaturedProducts() async {
     try {
-      final response = await _apiService.request<Map<String, dynamic>>(
+      final response = await _apiService.requestList<Map<String, dynamic>>(
         '/products/featured',
         method: 'get',
         fromJson: (data) => data,
       );
 
-      if (response?.status == 200 && response?.data != null) {
-        return (response!.data!['products'] as List)
+      if (response?.code == 200 && response?.data != null) {
+        return response!.data!
             .map((json) => Product.fromJson(json))
             .toList();
            } else {
              // Don't fallback to demo data, throw error instead
-             throw Exception('API returned status ${response?.status}');
+             throw Exception('API returned status ${response?.code}');
            }
          } catch (e) {
            print('❌ Error fetching featured products: $e');
@@ -91,17 +90,17 @@ class ProductService {
 
   Future<List<String>> getCategories() async {
     try {
-      final response = await _apiService.request<Map<String, dynamic>>(
+      final response = await _apiService.requestList<String>(
         '/products/categories',
         method: 'get',
-        fromJson: (data) => data,
+        fromJson: (data) => data.toString(),
       );
 
-      if (response?.status == 200 && response?.data != null) {
-        return List<String>.from(response!.data!['categories'] ?? []);
+      if (response?.code == 200 && response?.data != null) {
+        return response!.data!;
            } else {
              // Don't fallback to demo data, throw error instead
-             throw Exception('API returned status ${response?.status}');
+             throw Exception('API returned status ${response?.code}');
            }
          } catch (e) {
            print('❌ Error fetching categories: $e');
@@ -114,14 +113,19 @@ class ProductService {
       final response = await _apiService.request<Map<String, dynamic>>(
         '/products/$id',
         method: 'get',
-        fromJson: (data) => data,
+        fromJson: (data) => data as Map<String, dynamic>,
       );
 
-      if (response?.status == 200 && response?.data != null) {
-        return Product.fromJson(response!.data!);
+      if (response?.code == 200 && response?.data != null) {
+        final data = response!.data!;
+        if (data is Map<String, dynamic>) {
+          return Product.fromJson(data);
+        } else {
+          throw Exception('Invalid product data format');
+        }
       } else {
         // Don't fallback to demo data, throw error instead
-        throw Exception('API returned status ${response?.status}');
+        throw Exception('API returned status ${response?.code}');
       }
     } catch (e) {
       print('❌ Error fetching product: $e');
@@ -139,14 +143,19 @@ class ProductService {
         method: 'put',
         body: productData,
         authType: ApiAuthType.jwt,
-        fromJson: (data) => data,
+        fromJson: (data) => data as Map<String, dynamic>,
       );
 
-      if (response?.status == 200 && response?.data != null) {
+      if (response?.code == 200 && response?.data != null) {
         print('✅ Product updated successfully');
-        return Product.fromJson(response!.data!);
+        final data = response!.data!;
+        if (data is Map<String, dynamic>) {
+          return Product.fromJson(data);
+        } else {
+          throw Exception('Invalid product data format');
+        }
       } else {
-        throw Exception('API returned status ${response?.status}');
+        throw Exception('API returned status ${response?.code}');
       }
     } catch (e) {
       print('❌ Error updating product: $e');
@@ -194,10 +203,10 @@ class ProductService {
         '/products/$id',
         method: 'delete',
         authType: ApiAuthType.jwt,
-        fromJson: (data) => data,
+        fromJson: (data) => data as Map<String, dynamic>,
       );
 
-      return response?.status == 200;
+      return response?.code == 200;
     } catch (e) {
       print('❌ Error deleting product: $e');
       rethrow;

@@ -3,6 +3,7 @@ import 'package:defender/services/auth.dart';
 import 'package:defender/storages/models/product.dart';
 import 'package:defender/widgets/account_icon.dart';
 import 'package:defender/widgets/role_display.dart';
+import 'package:defender/utils/responsive_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -173,12 +174,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     return GridView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.7,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
+      padding: ResponsiveHelper.getScreenPadding(context),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: ResponsiveHelper.getGridColumns(context),
+        childAspectRatio: ResponsiveHelper.isMobile(context) ? 0.7 : 0.8,
+        crossAxisSpacing: ResponsiveHelper.getSpacing(context),
+        mainAxisSpacing: ResponsiveHelper.getSpacing(context),
       ),
       itemCount: _products.length + (_hasNextPage ? 1 : 0),
       itemBuilder: (context, index) {
@@ -217,14 +218,20 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Products'),
+        title: Text(
+          'Products',
+          style: TextStyle(fontSize: ResponsiveHelper.getTitleFontSize(context)),
+        ),
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
         actions: [
           const RoleDisplay(),
-          const SizedBox(width: 8),
+          SizedBox(width: ResponsiveHelper.getSpacing(context) / 2),
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: Icon(
+              Icons.search,
+              size: ResponsiveHelper.getIconSize(context),
+            ),
             onPressed: () {
               showSearch(
                 context: context,
@@ -241,18 +248,26 @@ class _ProductsScreenState extends State<ProductsScreen> {
         children: [
           // Search Bar
           Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search products...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
+            padding: ResponsiveHelper.getScreenPadding(context),
+            child: SizedBox(
+              width: ResponsiveHelper.getFormFieldWidth(context),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search products...',
+                  prefixIcon: Icon(
+                    Icons.search,
+                    size: ResponsiveHelper.getIconSize(context),
+                  ),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear,
+                            size: ResponsiveHelper.getIconSize(context),
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {
                             _searchQuery = '';
                           });
                           _filterProducts();
@@ -275,23 +290,29 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 _searchProducts();
               },
             ),
+            ),
           ),
 
           // Category Filter
           if (_categories.isNotEmpty)
             SizedBox(
-              height: 50,
+              height: ResponsiveHelper.isMobile(context) ? 50 : 60,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: ResponsiveHelper.getScreenPadding(context),
                 itemCount: ['All', ..._categories].length,
                 itemBuilder: (context, index) {
                   final category = ['All', ..._categories][index];
                   final isSelected = _selectedCategory == category;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.only(right: ResponsiveHelper.getSpacing(context) / 2),
                     child: FilterChip(
-                      label: Text(category),
+                      label: Text(
+                        category,
+                        style: TextStyle(
+                          fontSize: ResponsiveHelper.getSubtitleFontSize(context),
+                        ),
+                      ),
                       selected: isSelected,
                       onSelected: (selected) {
                         setState(() {

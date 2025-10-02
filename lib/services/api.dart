@@ -3,14 +3,18 @@ import 'package:defender/services/auth.dart';
 import 'package:http/http.dart' as http;
 
 class ApiResponse<T> {
-  final int status;
+  final int code;
   final T? data;
   final String? message;
+  final Map<String, dynamic>? pageInfo;
+  final int? total;
 
   ApiResponse({
-    required this.status,
+    required this.code,
     this.data,
     this.message,
+    this.pageInfo,
+    this.total,
   });
 
   factory ApiResponse.fromJson(
@@ -18,33 +22,41 @@ class ApiResponse<T> {
     T Function(Map<String, dynamic>) fromJsonT,
   ) {
     return ApiResponse<T>(
-      status: json['status'] ?? json['code'] ?? 0, // Handle both 'status' and 'code' fields
+      code: json['code'] ?? 0,
       data: json['data'] != null ? fromJsonT(json['data']) : null,
       message: json['message'],
+      pageInfo: json['pageInfo'] != null ? Map<String, dynamic>.from(json['pageInfo']) : null,
+      total: json['total'],
     );
   }
 
   factory ApiResponse.listFromJson(
     Map<String, dynamic> json,
-    T Function(Map<String, T>) fromJsonT,
+    T Function(List<dynamic>) fromJsonT,
   ) {
     return ApiResponse<T>(
-      status: json['status'] ?? json['code'] ?? 0, // Handle both 'status' and 'code' fields
+      code: json['code'] ?? 0,
       data: json['data'] != null ? fromJsonT(json['data']) : null,
       message: json['message'],
+      pageInfo: json['pageInfo'] != null ? Map<String, dynamic>.from(json['pageInfo']) : null,
+      total: json['total'],
     );
   }
 }
 
 class ApiListResponse<T> {
-  final int status;
+  final int code;
   final List<T>? data;
   final String? message;
+  final Map<String, dynamic>? pageInfo;
+  final int? total;
 
   ApiListResponse({
-    required this.status,
+    required this.code,
     this.data,
     this.message,
+    this.pageInfo,
+    this.total,
   });
 
   factory ApiListResponse.fromJson(
@@ -52,11 +64,13 @@ class ApiListResponse<T> {
     T Function(Map<String, dynamic>) fromJsonT,
   ) {
     return ApiListResponse<T>(
-      status: json['status'],
+      code: json['code'] ?? 0,
       data: json['data'] != null
           ? List<T>.from((json['data'] as List).map((item) => fromJsonT(item)))
           : null,
       message: json['message'],
+      pageInfo: json['pageInfo'] != null ? Map<String, dynamic>.from(json['pageInfo']) : null,
+      total: json['total'],
     );
   }
 }

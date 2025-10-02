@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:defender/services/product.dart';
 import 'package:defender/services/image_upload.dart';
 import 'package:defender/storages/models/product.dart';
+import 'package:defender/utils/responsive_helper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +40,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
   bool _isSaving = false;
   String? _error;
   List<String> _categories = [];
+  String? _selectedCategory;
   
   // Image selection
   File? _selectedIconImage;
@@ -87,7 +89,8 @@ class _EditProductScreenState extends State<EditProductScreen> {
           _priceController.text = product.price.toString();
           _stockController.text = product.stock.toString();
           _categoryController.text = product.category;
-          _imageUrlController.text = product.imageUrl ?? '';
+          _selectedCategory = product.category; // Set the selected category for dropdown
+          _imageUrlController.text = product.imageUrl;
           _currentImageUrls = List<String>.from(product.images);
           _isLoading = false;
         });
@@ -111,6 +114,10 @@ class _EditProductScreenState extends State<EditProductScreen> {
       final categories = await _productService.getCategories();
       setState(() {
         _categories = categories;
+        // Ensure selected category is valid
+        if (_selectedCategory != null && !_categories.contains(_selectedCategory)) {
+          _selectedCategory = null;
+        }
       });
     } catch (e) {
       print('Error loading categories: $e');
@@ -315,7 +322,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
         'description': _descriptionController.text.trim(),
         'price': double.parse(_priceController.text),
         'stock': int.parse(_stockController.text),
-        'category': _categoryController.text.trim(),
+        'category': _selectedCategory ?? _categoryController.text.trim(),
         'imageUrl': iconImageUrl,
         'images': imageUrls,
       };
@@ -419,18 +426,25 @@ class _EditProductScreenState extends State<EditProductScreen> {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildProductImage(),
-            const SizedBox(height: 24),
-            _buildFormFields(),
-            const SizedBox(height: 24),
-            _buildActionButtons(),
-          ],
+      padding: ResponsiveHelper.getScreenPadding(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: ResponsiveHelper.isDesktop(context) ? 800 : double.infinity,
+          ),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildProductImage(),
+                SizedBox(height: ResponsiveHelper.getSpacing(context)),
+                _buildFormFields(),
+                SizedBox(height: ResponsiveHelper.getSpacing(context)),
+                _buildActionButtons(),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -490,176 +504,247 @@ class _EditProductScreenState extends State<EditProductScreen> {
   }
 
   Widget _buildFormFields() {
+    return ResponsiveLayout(
+      mobile: _buildMobileFormFields(),
+      tablet: _buildTabletFormFields(),
+      desktop: _buildDesktopFormFields(),
+    );
+  }
+
+  Widget _buildMobileFormFields() {
     return Column(
       children: [
-        // Product Name
-        TextFormField(
-          controller: _nameController,
-          decoration: const InputDecoration(
-            labelText: 'Product Name *',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.shopping_bag),
-          ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Product name is required';
-            }
-            return null;
-          },
-        ),
+        _buildNameField(),
         const SizedBox(height: 16),
-
-        // Description
-        TextFormField(
-          controller: _descriptionController,
-          decoration: const InputDecoration(
-            labelText: 'Description',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.description),
-          ),
-          maxLines: 3,
-        ),
+        _buildDescriptionField(),
         const SizedBox(height: 16),
+        _buildPriceField(),
+        const SizedBox(height: 16),
+        _buildStockField(),
+        const SizedBox(height: 16),
+        _buildCategoryField(),
+        const SizedBox(height: 16),
+        _buildImageUrlField(),
+      ],
+    );
+  }
 
-        // Price and Stock Row
+  Widget _buildTabletFormFields() {
+    return Column(
+      children: [
         Row(
           children: [
-            Expanded(
-              child: TextFormField(
-                controller: _priceController,
-                decoration: const InputDecoration(
-                  labelText: 'Price *',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.attach_money),
-                ),
-                keyboardType: TextInputType.number,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Price is required';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'Please enter a valid price';
-                  }
-                  if (double.parse(value) < 0) {
-                    return 'Price must be positive';
-                  }
-                  return null;
-                },
-              ),
-            ),
+            Expanded(child: _buildNameField()),
             const SizedBox(width: 16),
-            Expanded(
-              child: TextFormField(
-                controller: _stockController,
-                decoration: const InputDecoration(
-                  labelText: 'Stock *',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.inventory),
-                ),
-                keyboardType: TextInputType.number,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Stock is required';
-                  }
-                  if (int.tryParse(value) == null) {
-                    return 'Please enter a valid stock number';
-                  }
-                  if (int.parse(value) < 0) {
-                    return 'Stock must be non-negative';
-                  }
-                  return null;
-                },
-              ),
-            ),
+            Expanded(child: _buildPriceField()),
           ],
         ),
         const SizedBox(height: 16),
-
-        // Category
-        DropdownButtonFormField<String>(
-          initialValue: _categoryController.text.isNotEmpty ? _categoryController.text : null,
-          decoration: const InputDecoration(
-            labelText: 'Category *',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.category),
-          ),
-          items: _categories.map((category) {
-            return DropdownMenuItem(
-              value: category,
-              child: Text(category),
-            );
-          }).toList(),
-          onChanged: (value) {
-            if (value != null) {
-              _categoryController.text = value;
-            }
-          },
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Category is required';
-            }
-            return null;
-          },
+        _buildDescriptionField(),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildStockField()),
+            const SizedBox(width: 16),
+            Expanded(child: _buildCategoryField()),
+          ],
         ),
         const SizedBox(height: 16),
+        _buildImageUrlField(),
+      ],
+    );
+  }
 
-        // Image URL
-        TextFormField(
-          controller: _imageUrlController,
-          decoration: const InputDecoration(
-            labelText: 'Image URL',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.image),
-            hintText: 'https://example.com/image.jpg',
-          ),
-          onChanged: (value) {
-            setState(() {}); // Refresh image preview
-          },
+  Widget _buildDesktopFormFields() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _buildNameField()),
+            const SizedBox(width: 16),
+            Expanded(child: _buildPriceField()),
+            const SizedBox(width: 16),
+            Expanded(child: _buildStockField()),
+          ],
         ),
-        const SizedBox(height: 24),
-        
-        // Image Gallery Section
-        _buildImageGallerySection(),
-        
-        // Information about image handling
-        Container(
-          margin: const EdgeInsets.symmetric(vertical: 16),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            border: Border.all(color: Colors.blue.shade200),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.info, color: Colors.blue.shade700),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Image Management',
-                    style: TextStyle(
-                      color: Colors.blue.shade700,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '• Select images using the buttons below to upload them\n'
-                '• Current images are displayed above (you can remove them)\n'
-                '• Uploaded images will be automatically added to the product\n'
-                '• You can also use the Image URL field for external images',
-                style: TextStyle(color: Colors.blue.shade700),
-              ),
-            ],
-          ),
+        const SizedBox(height: 16),
+        _buildDescriptionField(),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _buildCategoryField()),
+            const SizedBox(width: 16),
+            Expanded(child: _buildImageUrlField()),
+          ],
         ),
       ],
     );
   }
+
+  Widget _buildNameField() {
+    return TextFormField(
+      controller: _nameController,
+      decoration: InputDecoration(
+        labelText: 'Product Name *',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          Icons.shopping_bag,
+          size: ResponsiveHelper.getIconSize(context),
+        ),
+      ),
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Product name is required';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildDescriptionField() {
+    return TextFormField(
+      controller: _descriptionController,
+      decoration: InputDecoration(
+        labelText: 'Description',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          Icons.description,
+          size: ResponsiveHelper.getIconSize(context),
+        ),
+      ),
+      maxLines: 3,
+    );
+  }
+
+  Widget _buildPriceField() {
+    return TextFormField(
+      controller: _priceController,
+      decoration: InputDecoration(
+        labelText: 'Price *',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          Icons.attach_money,
+          size: ResponsiveHelper.getIconSize(context),
+        ),
+      ),
+      keyboardType: TextInputType.number,
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Price is required';
+        }
+        if (double.tryParse(value) == null) {
+          return 'Please enter a valid price';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildStockField() {
+    return TextFormField(
+      controller: _stockController,
+      decoration: InputDecoration(
+        labelText: 'Stock *',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          Icons.inventory,
+          size: ResponsiveHelper.getIconSize(context),
+        ),
+      ),
+      keyboardType: TextInputType.number,
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Stock is required';
+        }
+        if (int.tryParse(value) == null) {
+          return 'Please enter a valid stock number';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildCategoryField() {
+    return DropdownButtonFormField<String>(
+      value: _selectedCategory,
+      decoration: InputDecoration(
+        labelText: 'Category',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          Icons.category,
+          size: ResponsiveHelper.getIconSize(context),
+        ),
+      ),
+      items: _categories.map((category) {
+        return DropdownMenuItem(
+          value: category,
+          child: Text(category),
+        );
+      }).toList(),
+      onChanged: (value) {
+        setState(() {
+          _selectedCategory = value;
+          _categoryController.text = value ?? '';
+        });
+      },
+    );
+  }
+
+  Widget _buildImageUrlField() {
+    return TextFormField(
+      controller: _imageUrlController,
+      decoration: InputDecoration(
+        labelText: 'Image URL',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(
+          Icons.image,
+          size: ResponsiveHelper.getIconSize(context),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _selectAdditionalImages() async {
+    try {
+      final List<XFile> images = await _imagePicker.pickMultiImage(
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      
+      if (images.isNotEmpty) {
+        setState(() {
+          if (kIsWeb) {
+            for (final image in images) {
+              image.readAsBytes().then((bytes) {
+                setState(() {
+                  _selectedImageBytes.add(bytes);
+                });
+              });
+            }
+          } else {
+            _selectedImages.addAll(images.map((image) => File(image.path)));
+          }
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error selecting images: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _clearAllImages() {
+    setState(() {
+      _currentImageUrls.clear();
+      _selectedImages.clear();
+      _selectedImageBytes.clear();
+    });
+  }
+
 
   Widget _buildImageGallerySection() {
     return Column(
@@ -676,7 +761,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
             ),
             const Spacer(),
             ElevatedButton.icon(
-              onPressed: _selectImages,
+              onPressed: _selectAdditionalImages,
               icon: const Icon(Icons.add_photo_alternate),
               label: const Text('Add Images'),
             ),
@@ -809,12 +894,13 @@ class _EditProductScreenState extends State<EditProductScreen> {
     );
   }
 
+
   Widget _buildActionButtons() {
     return Row(
       children: [
         Expanded(
           child: OutlinedButton(
-            onPressed: _isSaving ? null : () => context.pop(),
+            onPressed: _isSaving ? null : () => context.go('/admin/products'),
             child: const Text('Cancel'),
           ),
         ),

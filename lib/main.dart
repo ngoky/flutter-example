@@ -3,6 +3,7 @@ import 'package:defender/screens/demo_screen.dart';
 import 'package:defender/screens/login.dart';
 import 'package:defender/screens/products_screen.dart';
 import 'package:defender/screens/product_detail_screen.dart';
+import 'package:defender/screens/cart_screen.dart';
 import 'package:defender/screens/admin/admin_dashboard.dart';
 import 'package:defender/screens/admin/admin_users.dart';
 import 'package:defender/screens/admin/admin_products.dart';
@@ -146,6 +147,13 @@ class MyApp extends StatelessWidget {
             state: state,
           );
         },
+      ),
+      GoRoute(
+        path: '/cart',
+        pageBuilder: (context, state) => _buildPageWithSlideTransition(
+          child: CartScreen(),
+          state: state,
+        ),
       ),
       
       // Admin routes (protected by AdminGuard)

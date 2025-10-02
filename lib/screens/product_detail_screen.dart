@@ -1,4 +1,5 @@
 import 'package:defender/services/product.dart';
+import 'package:defender/services/cart.dart';
 import 'package:defender/storages/models/product.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -17,14 +18,59 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final ProductService _productService = ProductService();
+  final CartService _cartService = CartService();
   late Future<Product?> _productFuture;
   int _selectedImageIndex = 0;
   int _quantity = 1;
+  bool _isAddingToCart = false;
 
   @override
   void initState() {
     super.initState();
     _productFuture = _productService.getProduct(widget.productId);
+  }
+
+  Future<void> _addToCart() async {
+    if (_isAddingToCart) return;
+    
+    setState(() {
+      _isAddingToCart = true;
+    });
+
+    try {
+      // Get the product data
+      final product = await _productFuture;
+      if (product != null) {
+        await _cartService.addProductToCart(product, quantity: _quantity);
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Added $_quantity ${product.name} to cart'),
+              action: SnackBarAction(
+                label: 'View Cart',
+                onPressed: () => context.go('/cart'),
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error adding to cart: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAddingToCart = false;
+        });
+      }
+    }
   }
 
   @override
@@ -361,19 +407,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Added to cart')),
-                          );
-                        },
+                        onPressed: product.stock > 0 && !_isAddingToCart ? _addToCart : null,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           side: const BorderSide(color: Colors.blue),
                         ),
-                        child: const Text(
-                          'Add to Cart',
-                          style: TextStyle(fontSize: 16),
-                        ),
+                        child: _isAddingToCart
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Text(
+                                'Add to Cart',
+                                style: TextStyle(fontSize: 16),
+                              ),
                       ),
                     ),
                     const SizedBox(width: 16),
